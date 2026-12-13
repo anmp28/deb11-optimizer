@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.AppImage
+*.AppDir/
+build/
+dist/
+.venv/

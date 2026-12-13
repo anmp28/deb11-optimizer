@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Deb11 Optimizer
+GenericName=Optimizador para Debian 11
+Comment=Optimiza la memoria, limpia caché y mejora el rendimiento de Debian 11 de forma sencilla
+Exec=deb11-optimizer
+Icon=deb11-optimizer
+Terminal=false
+Categories=System;Utility;
+Keywords=debian;optimizer;clean;ram;performance;bullseye;
+StartupNotify=true
+X-AppImage-Name=Deb11-Optimizer

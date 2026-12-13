@@ -1,0 +1,101 @@
+name: Build Deb11 Optimizer AppImage
+
+on:
+  push:
+    branches: [main, master]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-appimage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código fuente
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Instalar dependencias del sistema para Qt6 y AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libegl1 \
+            libgl1 \
+            libxkbcommon-x11-0 \
+            libdbus-1-3 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-xinerama0 \
+            libfontconfig1 \
+            desktop-file-utils \
+            file \
+            wget
+
+      - name: Instalar dependencias Python y PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Empaquetar aplicación autocontenida con PyInstaller
+        run: |
+          pyinstaller \
+            --noconfirm \
+            --onedir \
+            --windowed \
+            --name deb11-optimizer \
+            --add-data "assets/deb11-optimizer.png:assets" \
+            main.py
+
+      - name: Preparar estructura AppDir
+        run: |
+          rm -rf AppDir
+          mkdir -p AppDir/usr/bin
+          mkdir -p AppDir/usr/share/deb11-optimizer
+          mkdir -p AppDir/usr/share/applications
+          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
+
+          # Copiar paquete autocontenido de PyInstaller
+          cp -r dist/deb11-optimizer/* AppDir/usr/share/deb11-optimizer/
+          ln -sf ../share/deb11-optimizer/deb11-optimizer AppDir/usr/bin/deb11-optimizer
+
+          # Copiar AppRun, .desktop e icono .png
+          cp AppRun AppDir/AppRun
+          chmod +x AppDir/AppRun
+
+          cp deb11-optimizer.desktop AppDir/deb11-optimizer.desktop
+          cp deb11-optimizer.desktop AppDir/usr/share/applications/deb11-optimizer.desktop
+
+          cp assets/deb11-optimizer.png AppDir/deb11-optimizer.png
+          cp assets/deb11-optimizer.png AppDir/.DirIcon
+          cp assets/deb11-optimizer.png AppDir/usr/share/icons/hicolor/256x256/apps/deb11-optimizer.png
+
+          desktop-file-validate AppDir/deb11-optimizer.desktop
+
+      - name: Descargar appimagetool y generar AppImage (x86_64)
+        run: |
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+
+          # En contenedores GitHub Actions suele faltar FUSE, usamos --appimage-extract-and-run
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir Deb11-Optimizer-x86_64.AppImage
+          chmod +x Deb11-Optimizer-x86_64.AppImage
+          ls -lh Deb11-Optimizer-x86_64.AppImage
+
+      - name: Subir artefacto AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deb11-Optimizer-x86_64.AppImage
+          path: Deb11-Optimizer-x86_64.AppImage
+          if-no-files-found: error

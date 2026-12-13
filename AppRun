@@ -1,0 +1,21 @@
+#!/bin/bash
+set -e
+
+HERE="$(dirname "$(readlink -f "${0}")")"
+
+export PATH="$HERE/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$HERE/usr/lib:$HERE/usr/share/deb11-optimizer/_internal:${LD_LIBRARY_PATH:-}"
+export QT_PLUGIN_PATH="$HERE/usr/share/deb11-optimizer/_internal/PyQt6/Qt6/plugins:${QT_PLUGIN_PATH:-}"
+export QT_QPA_PLATFORM_PLUGIN_PATH="$HERE/usr/share/deb11-optimizer/_internal/PyQt6/Qt6/plugins/platforms"
+export XDG_DATA_DIRS="$HERE/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+
+# Soporta ejecución con binario empaquetado (PyInstaller --onedir) o Python embebido
+if [ -x "$HERE/usr/bin/deb11-optimizer" ]; then
+    exec "$HERE/usr/bin/deb11-optimizer" "$@"
+elif [ -x "$HERE/usr/share/deb11-optimizer/deb11-optimizer" ]; then
+    exec "$HERE/usr/share/deb11-optimizer/deb11-optimizer" "$@"
+else
+    export PYTHONPATH="$HERE/usr/share/deb11-optimizer:${PYTHONPATH:-}"
+    exec python3 "$HERE/usr/share/deb11-optimizer/main.py" "$@"
+fi
